@@ -1,0 +1,81 @@
+# Toolshop – Test Plan
+
+Basic test and automation infrastructure for [Toolshop](https://practicesoftwaretesting.com), a publicly hosted practice application with a web interface and a REST API ([Swagger](https://api.practicesoftwaretesting.com/api/documentation)).
+
+## 1. Risks (ordered by risk level)
+
+| # | Risk | Impact |
+|---|------|--------|
+| 1 | Check-out or payment failures | Direct financial loss: no sales means no profit |
+| 2 | Cart issues, wrong prices, totals or invoices | Direct financial loss and loss of customer trust |
+| 3 | Authorization issues | Data leakage between users |
+| 4 | Registration or login failures | Customers cannot reach their account or order history |
+| 5 | Search, filtering or pagination issues | Customers may struggle to find products |
+| 6 | Secondary features (favorites, admin features, contact form) | Low impact on customer experience |
+
+## 2. Scope and layers
+
+**Principle:** business logic is verified through the API, the customer's experience through the browser, and test state is set up through the API.
+
+| Area | Layer | Rationale |
+|------|-------|-----------|
+| Purchase flow | UI + API | The most critical path; it must work as a user experiences it |
+| Prices, totals and invoices | API | Precise, fast assertions on data |
+| Authorization | API | Precise assertions; the UI does not necessarily verify it correctly |
+| Registration and login | UI + API | API for data validation, UI for the user flow |
+| Cart | UI + API | API to change cart data (add, update, delete), UI to verify what the user sees |
+| Catalogue | UI + API | Data combinations are cheaper to cover at the API layer |
+
+## 3. Test sets
+
+| Set | Trigger | UI | API |
+|-----|---------|----|-----|
+| Sanity | Every push | Full purchase flow, login, search, open product, add to cart | Health check, authentication, product list, cart creation |
+| Progression | Every PR, nightly (starts at midnight, Israel time), on demand | Filtering, sorting, cart and totals, registration validation, guest (unregistered) check-out | Edge cases and negative inputs, authorization, cart actions, invoices, pagination, sorting, searching |
+
+## 4. Out of scope
+
+| Item | Reason |
+|------|--------|
+| Performance and load testing | Not allowed in this task |
+| Visual regression | Low value for a high maintenance cost |
+| Cross-browser testing | Chromium only, for fast and precise testing |
+| Accessibility | Important, but requires a dedicated effort |
+| Admin features | Not enough effect on the customer experience |
+| Third-party features | Not in the team's control |
+
+## 5. Overall approach
+
+### 5.1 Tools
+
+Python, Pytest, pytest-playwright, pytest-xdist, httpx, Allure, GitHub Actions, GitHub Pages.
+
+### 5.2 Design
+
+- A thin API client per domain.
+- Page objects (POM) only for pages under test.
+- Pages and browser context are shared at session scope to reduce runtime and resources. Browser state is reset between tests so nothing carries over.
+- `sanity` and `progression` pytest markers, so the sets are easy to read for other engineers.
+- Environment URLs come from configuration; the same suite runs against any environment.
+- Tests follow Arrange-Act-Assert (AAA), with no multiple asserts per test and no conditional asserts.
+
+### 5.3 Isolation and test data
+
+- Each test creates its own user and cart with unique data.
+- No hardcoded IDs, prices or product names; data is read at runtime.
+- No secrets in the repository; credentials are generated during the run.
+
+### 5.4 Reliability
+
+- **At most 4 parallel workers across the whole pipeline.** This is a task limitation and must not be overridden.
+- No fixed sleeps; rely on Playwright auto-waiting and explicit conditions.
+- A health check fails the run early, with a clear message, if the site is unavailable.
+- Retries do not hide failures: any retried test is reported as flaky and must be debugged.
+- Confirmed application bugs are marked `xfail(strict=True)` with a description.
+
+### 5.5 Reporting
+
+- Allure report with run history, published to GitHub Pages.
+- The report is generated and published even when tests fail (CI steps run with `always()`); a test failure must not prevent reporting.
+- Publishing is serialized, so concurrent runs do not overwrite history.
+- The whole pipeline must complete within 5 minutes.
