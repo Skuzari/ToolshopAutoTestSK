@@ -64,6 +64,8 @@ Python, Pytest, pytest-playwright, pytest-xdist, httpx, Allure, GitHub Actions, 
 - Each test creates its own user and cart with unique data.
 - UI checkout tests never place an order: the order request is intercepted in the browser, the test asserts what the application tried to order, and for a logged-in user checks through the API that nothing was saved.
 - Random picks come from a per-run seed, so retries and replays use the same data.
+- API invoice and authorization tests do create real orders (cash on delivery, fresh test users). This is accepted only because Toolshop is a practice application in an exercise task.
+- For a real store (not implemented here): two environments, with order-creating tests run against a staging copy of the store, and a guard so they cannot hit production by accident.
 - No hardcoded IDs, prices or product names; data is read at runtime.
 - No secrets in the repository; credentials are generated during the run.
 
