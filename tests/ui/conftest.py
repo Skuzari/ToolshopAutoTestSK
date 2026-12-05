@@ -10,6 +10,8 @@ from pages.home_page import HomePage
 from pages.login_page import LoginPage
 from pages.product_page import ProductPage
 from pages.register_page import RegisterPage
+from utils.catalog import STOREFRONT_PRICE_RANGE, is_on_storefront
+from utils.setup import SetupError, expect_status
 
 UI_TIMEOUT_MS = 10_000
 expect.set_options(timeout=UI_TIMEOUT_MS)
@@ -85,7 +87,18 @@ def storefront_names(products_api):
     """Product names the home page should show for a given filter or sort."""
 
     def names(**params) -> list[str]:
-        defaults = {"page": 0, "between": "price,1,100", "is_rental": "false"}
-        return [p["name"] for p in products_api.list(**defaults, **params).json()["data"]]
+        low, high = STOREFRONT_PRICE_RANGE
+        defaults = {"page": 0, "between": f"price,{low},{high}", "is_rental": "false"}
+        response = expect_status(products_api.list(**defaults, **params), 200)
+        found = [p["name"] for p in response.json()["data"]]
+        if not found:
+            # An empty expectation would let an empty page pass.
+            raise SetupError(f"The API returned no storefront products for {params}.")
+        return found
 
     return names
+
+
+@pytest.fixture
+def storefront_product(all_products, rng) -> dict:
+    return rng.choice([p for p in all_products if is_on_storefront(p)])

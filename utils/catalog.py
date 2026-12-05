@@ -1,6 +1,13 @@
 """Selection of products read from the API at runtime."""
 
 ECO_RATINGS = {"A", "B"}
+STOREFRONT_PRICE_RANGE = (1, 100)  # default price slider of the home page
+
+
+def is_on_storefront(product: dict) -> bool:
+    """Visible in the home page's default listing: not a rental and within the price slider."""
+    low, high = STOREFRONT_PRICE_RANGE
+    return not product["is_rental"] and low <= product["price"] <= high
 
 
 def is_purchasable(product: dict) -> bool:
