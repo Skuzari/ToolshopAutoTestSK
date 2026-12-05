@@ -34,6 +34,9 @@ class CheckoutPage(BasePage):
         self.wait_for_address_lookup()
         self.page.get_by_test_id("proceed-3").click()
 
+    def wait_for_confirmation(self, invoice_number: str):
+        self.confirmation.filter(has_text=invoice_number).wait_for()
+
     def pay_cash_on_delivery(self):
         """The first click validates the payment, the second one places the order."""
         self.page.get_by_test_id("payment-method").select_option("cash-on-delivery")

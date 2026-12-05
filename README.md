@@ -24,6 +24,10 @@ pytest -n 0 -k invoice      # no parallelism, for debugging
 
 To target another environment, set `TOOLSHOP_WEB_URL` and `TOOLSHOP_API_URL` (locally as environment variables, in CI as repository variables).
 
+## Checkout does not buy
+
+The UI checkout tests run the whole flow up to the confirmation screen, but `utils/order_interceptor.py` answers the order request inside the browser. The server's handling of that final request is therefore not covered by the UI tests.
+
 ## Reproducing random data
 
 Products and addresses are picked at random from a per-run seed, shown at the top and bottom of the output and attached in Allure. A retry makes the same picks. To replay a run:

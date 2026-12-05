@@ -5,12 +5,14 @@ import allure
 import pytest
 from playwright.sync_api import expect
 
+from api.invoices_client import InvoicesClient
 from pages.checkout_page import CheckoutPage
 from pages.home_page import HomePage
 from pages.login_page import LoginPage
 from pages.product_page import ProductPage
 from pages.register_page import RegisterPage
 from utils.catalog import STOREFRONT_PRICE_RANGE, is_on_storefront
+from utils.order_interceptor import OrderInterceptor
 from utils.setup import SetupError, expect_status
 
 UI_TIMEOUT_MS = 10_000
@@ -24,7 +26,13 @@ def base_url(settings):
 
 @pytest.fixture(scope="session")
 def browser_context_args(browser_context_args):
-    return {**browser_context_args, "viewport": {"width": 1366, "height": 900}, "locale": "en-US"}
+    return {
+        **browser_context_args,
+        "viewport": {"width": 1366, "height": 900},
+        "locale": "en-US",
+        # A service worker could send requests that bypass interception.
+        "service_workers": "block",
+    }
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -64,6 +72,21 @@ def register_page(page):
 @pytest.fixture
 def checkout_page(page):
     return CheckoutPage(page)
+
+
+@pytest.fixture
+def order_interceptor(context, carts_api):
+    return OrderInterceptor(context, carts_api)
+
+
+@pytest.fixture
+def saved_orders(http, user):
+    """Reads, through the API, the orders actually stored for the test's fresh user."""
+
+    def read() -> list[dict]:
+        return expect_status(InvoicesClient(http, user.token).list(), 200).json()["data"]
+
+    return read
 
 
 @pytest.fixture

@@ -62,6 +62,8 @@ Python, Pytest, pytest-playwright, pytest-xdist, httpx, Allure, GitHub Actions, 
 ### 5.3 Isolation and test data
 
 - Each test creates its own user and cart with unique data.
+- UI checkout tests never place an order: the order request is intercepted in the browser, the test asserts what the application tried to order, and for a logged-in user checks through the API that nothing was saved.
+- Random picks come from a per-run seed, so retries and replays use the same data.
 - No hardcoded IDs, prices or product names; data is read at runtime.
 - No secrets in the repository; credentials are generated during the run.
 

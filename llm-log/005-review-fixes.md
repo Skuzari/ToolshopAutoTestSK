@@ -14,3 +14,22 @@ ok few things:
 3. As for the category filter test - it picks from all products, but the expected list excludes rentals and prices outside 1–100. It could end up comparing two empty lists and pass without proving much. I want you to pick only from products the storefront can show and also harden the storefront names, wrap the call in the expect_status function with a 200 response and raise SetupError if the list is empty, so it can't pass on two empty lists.
 4. I see there is no successfull registration in the UI test which I think is very important. Because we're already at 10 UI tests, I want you to remove the test_adding_a_product_updates_the_cart, because we already check something similar it in the purchase flow test. This test will be in the Progression tests so the Sanity will change to 10 tests.
 ````
+
+## Questions the assistant asked, and the answers (unedited)
+
+**Purchase:** "Items 2-4 are committed. For item 1, "don't buy" and "verify the saved order via API" conflict unless some order is saved. Toolshop's source shows anyone can create a product, but only an admin can delete it, so a 0-price product would stay visible to all users of the public site until it resets. How should the two UI checkout tests (logged-in and guest) work?"
+
+> Intercept the order (Recommended)
+
+**API orders:** "The API invoice and authorization tests also create real orders (cash on delivery) for fresh test users, because they check saved totals and access rules. What should happen to them?"
+
+> keep them but change them the same way you change the full purchase flow.
+
+## Outcome
+
+- Seeded, repeatable random picks (`--seed` / `TOOLSHOP_SEED`). Checked with a temporary probe test: retries and runs with 0, 2 and 4 workers made identical picks for the same seed.
+- Category filter test picks only storefront-visible products; `storefront_names` requires status 200 and a non-empty list.
+- UI: added successful registration (progression), removed the add-to-cart test. 10 sanity tests, 10 UI tests.
+- UI checkout tests intercept the order request. The interceptor was checked in a real browser against a local stub: no order POST reached the server.
+- API tests that create orders are **unchanged**: browser interception does not apply to them, and a faked response would only test the fake. Waiting for the owner's decision.
+- Still not run against a running Toolshop by the assistant.
