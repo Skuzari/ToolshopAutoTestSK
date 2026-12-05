@@ -1,1 +1,54 @@
 # ToolshopAutoTestSK
+
+Automated API and UI tests for [Toolshop](https://practicesoftwaretesting.com). See [TEST_PLAN.md](TEST_PLAN.md) for risks, scope and approach, and `llm-log/` for the prompt log.
+
+## Setup (Windows)
+
+Requires Python 3.10 or newer.
+
+```powershell
+python scripts/setup_env.py
+.venv\Scripts\activate
+```
+
+## Run
+
+```powershell
+pytest                      # everything, 4 workers
+pytest -m sanity
+pytest -m progression
+pytest tests/api            # API only
+pytest tests/ui --headed    # UI only, visible browser
+pytest -n 0 -k invoice      # no parallelism, for debugging
+```
+
+To target another environment, set `TOOLSHOP_WEB_URL` and `TOOLSHOP_API_URL` (locally as environment variables, in CI as repository variables).
+
+## Layout
+
+| Path | Content |
+|------|---------|
+| `config/` | Environment settings |
+| `api/` | One thin client per API domain |
+| `pages/` | Page objects |
+| `utils/` | Test data, product selection, expected price calculation |
+| `tests/api/`, `tests/ui/` | Tests, one file per area |
+| `tests/conftest.py` | Health check, run guards, flaky reporting, shared fixtures |
+
+## Rules enforced by the suite
+
+- At most 4 parallel workers.
+- At most 10 UI tests across both sets.
+- Every test is marked `sanity` or `progression`.
+- A failed test is retried once and listed as **FLAKY**.
+- Confirmed application bugs are marked `xfail` (strict) with a description.
+
+## CI and report
+
+| Event | Test set |
+|-------|----------|
+| Push | sanity |
+| Pull request, nightly (00:00 Israel time) | progression |
+| Manual run | progression, sanity or all |
+
+The Allure report with history is pushed to the `gh-pages` branch, also when tests fail. One-time setup after the first run: **Settings → Pages → Deploy from a branch → `gh-pages` / root**.
