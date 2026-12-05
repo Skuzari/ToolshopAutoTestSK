@@ -10,12 +10,18 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 VENV = ROOT / ".venv"
+MIN_PYTHON = (3, 10)
+VERSION_CHECK = f"import sys; sys.exit(sys.version_info < {MIN_PYTHON})"
 
 
 def main() -> None:
+    if sys.version_info < MIN_PYTHON:
+        sys.exit(f"Python 3.10 or newer is required, this is {sys.version.split()[0]}.")
     if not VENV.exists():
         venv.create(VENV, with_pip=True)
     python = VENV / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    if subprocess.run([str(python), "-c", VERSION_CHECK]).returncode:
+        sys.exit(f"{VENV} was created with an older Python. Delete that folder and run this script again.")
     for command in (
         ["-m", "pip", "install", "-r", str(ROOT / "requirements.txt")],
         ["-m", "playwright", "install", "chromium"],
