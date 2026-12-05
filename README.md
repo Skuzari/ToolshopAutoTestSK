@@ -24,6 +24,16 @@ pytest -n 0 -k invoice      # no parallelism, for debugging
 
 To target another environment, set `TOOLSHOP_WEB_URL` and `TOOLSHOP_API_URL` (locally as environment variables, in CI as repository variables).
 
+Locally the default is the public site. To run against a private copy instead (needs Docker Desktop):
+
+```powershell
+python scripts/start_toolshop.py
+$env:TOOLSHOP_WEB_URL = "http://localhost:4200"
+$env:TOOLSHOP_API_URL = "http://localhost:8091"
+pytest
+docker compose -f ci/toolshop/docker-compose.yml down --volumes
+```
+
 ## Checkout does not buy
 
 The UI checkout tests run the whole flow up to the confirmation screen, but `utils/order_interceptor.py` answers the order request inside the browser. The server's handling of that final request is therefore not covered by the UI tests.
@@ -48,6 +58,7 @@ A replay gives the same picks as long as the catalogue contents are unchanged.
 | `utils/` | Test data, product selection, expected price calculation |
 | `tests/api/`, `tests/ui/` | Tests, one file per area |
 | `tests/conftest.py` | Health check, run guards, flaky reporting, shared fixtures |
+| `ci/toolshop/` | Docker setup of the private Toolshop copy used by CI |
 
 ## Rules enforced by the suite
 
@@ -58,6 +69,8 @@ A replay gives the same picks as long as the catalogue contents are unchanged.
 - Confirmed application bugs are marked `xfail` (strict) with a description.
 
 ## CI and report
+
+CI does **not** test the public site. It is served through Cloudflare, which answers GitHub-hosted runners with 403, and the suite does not try to get past that check. Instead, each run starts Toolshop's published Docker images (sprint5, tag 2.5) inside the job with a freshly seeded database. Results can differ from the public site if it runs another version, and Cloudflare and hosting problems are not covered.
 
 | Event | Test set |
 |-------|----------|

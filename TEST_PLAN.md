@@ -57,6 +57,7 @@ Python, Pytest, pytest-playwright, pytest-xdist, httpx, Allure, GitHub Actions, 
 - The browser is shared at session scope (one per parallel worker) to reduce runtime and resources; every test gets a new browser context, so no state carries over between tests.
 - `sanity` and `progression` pytest markers, so the sets are easy to read for other engineers.
 - Environment URLs come from configuration; the same suite runs against any environment.
+- CI runs against a private copy of Toolshop (the published sprint5 Docker images, freshly seeded in each run), because the public site's Cloudflare protection blocks GitHub-hosted runners with 403. The suite does not try to bypass it. Not covered in CI: the public deployment itself (Cloudflare, hosting, possible version differences).
 - Tests follow Arrange-Act-Assert (AAA), with no multiple asserts per test and no conditional asserts.
 
 ### 5.3 Isolation and test data
