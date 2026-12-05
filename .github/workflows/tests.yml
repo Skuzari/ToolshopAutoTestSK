@@ -27,10 +27,12 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 4
+    # The public site answers GitHub-hosted runners with 403, so by default the tests run
+    # against a private copy of Toolshop. Set both repository variables to test elsewhere.
     env:
-      TOOLSHOP_WEB_URL: ${{ vars.TOOLSHOP_WEB_URL || 'https://practicesoftwaretesting.com' }}
-      TOOLSHOP_API_URL: ${{ vars.TOOLSHOP_API_URL || 'https://api.practicesoftwaretesting.com' }}
+      TOOLSHOP_WEB_URL: ${{ vars.TOOLSHOP_WEB_URL || 'http://localhost:4200' }}
+      TOOLSHOP_API_URL: ${{ vars.TOOLSHOP_API_URL || 'http://localhost:8091' }}
     steps:
       - uses: actions/checkout@v7
 
@@ -39,11 +41,18 @@ jobs:
           python-version: "3.12"
           cache: pip
 
-      - name: Install dependencies
-        run: pip install -r requirements.txt
-
-      - name: Install Chromium
-        run: playwright install --with-deps --only-shell chromium
+      # Both are slow, so Toolshop starts while the dependencies install.
+      - name: Install dependencies and start Toolshop
+        env:
+          SELF_HOSTED: ${{ !vars.TOOLSHOP_WEB_URL && !vars.TOOLSHOP_API_URL }}
+        run: |
+          if [ "$SELF_HOSTED" = "true" ]; then
+            python scripts/start_toolshop.py &
+            toolshop=$!
+          fi
+          pip install -r requirements.txt
+          playwright install --with-deps --only-shell chromium
+          if [ "$SELF_HOSTED" = "true" ]; then wait "$toolshop"; fi
 
       - name: Select test set
         id: select
@@ -63,6 +72,10 @@ jobs:
         env:
           MARKERS: ${{ steps.select.outputs.markers }}
         run: pytest -n 4 -m "$MARKERS"
+
+      - name: Toolshop logs
+        if: failure()
+        run: docker compose -f ci/toolshop/docker-compose.yml logs --tail 100
 
       - name: Upload Allure results
         if: always()
