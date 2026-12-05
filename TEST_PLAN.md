@@ -54,7 +54,7 @@ Python, Pytest, pytest-playwright, pytest-xdist, httpx, Allure, GitHub Actions, 
 
 - A thin API client per domain.
 - Page objects (POM) only for pages under test.
-- Pages and browser context are shared at session scope to reduce runtime and resources. Browser state is reset between tests so nothing carries over.
+- The browser is shared at session scope (one per parallel worker) to reduce runtime and resources; every test gets a new browser context, so no state carries over between tests.
 - `sanity` and `progression` pytest markers, so the sets are easy to read for other engineers.
 - Environment URLs come from configuration; the same suite runs against any environment.
 - Tests follow Arrange-Act-Assert (AAA), with no multiple asserts per test and no conditional asserts.
