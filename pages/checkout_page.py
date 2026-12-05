@@ -31,11 +31,7 @@ class CheckoutPage(BasePage):
         self.page.get_by_test_id("country").select_option(country)
         self.page.get_by_test_id("postal_code").fill(postcode)
         self.page.get_by_test_id("house_number").fill(house_number)
-        # Street, city and state are filled by the postcode lookup.
-        self.page.wait_for_function(
-            """() => ['street', 'city', 'state'].every(
-                   field => document.querySelector(`[data-test="${field}"]`)?.value)"""
-        )
+        self.wait_for_address_lookup()
         self.page.get_by_test_id("proceed-3").click()
 
     def pay_cash_on_delivery(self):

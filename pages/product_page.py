@@ -8,11 +8,6 @@ class ProductPage(BasePage):
         self.add_to_cart_button = page.get_by_test_id("add-to-cart")
         self.cart_link = page.get_by_test_id("nav-cart")
 
-    def open_product(self, product_id: str):
-        self.page.goto(f"/product/{product_id}")
-        self.name.wait_for()
-        return self
-
     def add_to_cart(self):
         self.add_to_cart_button.click()
 

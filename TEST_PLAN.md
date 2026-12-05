@@ -30,8 +30,8 @@ Basic test and automation infrastructure for [Toolshop](https://practicesoftware
 
 | Set | Trigger | UI | API |
 |-----|---------|----|-----|
-| Sanity | Every push | Full purchase flow, login, search, open product, add to cart | Health check, authentication, product list, cart creation |
-| Progression | Every PR, nightly (starts at midnight, Israel time), on demand | Filtering, sorting, cart and totals, registration validation, guest (unregistered) check-out | Edge cases and negative inputs, authorization, cart actions, invoices, pagination, sorting, searching |
+| Sanity | Every push | Full purchase flow (including add to cart), login, search, open product | Health check, authentication, product list, cart creation |
+| Progression | Every PR, nightly (starts at midnight, Israel time), on demand | Filtering, sorting, cart and totals, successful registration, registration validation, guest (unregistered) check-out | Edge cases and negative inputs, authorization, cart actions, invoices, pagination, sorting, searching |
 
 ## 4. Out of scope
 
