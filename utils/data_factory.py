@@ -1,4 +1,8 @@
-"""Unique test data generated during the run. Nothing here is stored in the repository."""
+"""Test data generated during the run. Nothing here is stored in the repository.
+
+Values that can influence behaviour come from the test's seeded `rng`, so they can be replayed.
+Emails and passwords stay unique and unpredictable.
+"""
 import random
 import secrets
 import string
@@ -15,16 +19,16 @@ def strong_password() -> str:
     return f"Aa1!{secrets.token_urlsafe(18)}"
 
 
-def postcode_input() -> tuple[str, str]:
+def postcode_input(rng: random.Random) -> tuple[str, str]:
     """A random, well-formed Dutch postcode and house number."""
-    letters = "".join(random.choices(string.ascii_uppercase, k=2))
-    return f"{random.randint(1000, 9999)}{letters}", str(random.randint(1, 200))
+    letters = "".join(rng.choices(string.ascii_uppercase, k=2))
+    return f"{rng.randint(1000, 9999)}{letters}", str(rng.randint(1, 200))
 
 
-def user_payload(address: dict) -> dict:
+def user_payload(address: dict, rng: random.Random) -> dict:
     return {
         "first_name": "Qa",
-        "last_name": f"User{''.join(random.choices(string.ascii_lowercase, k=8))}",
+        "last_name": f"User{''.join(rng.choices(string.ascii_lowercase, k=8))}",
         "address": {
             "street": address["street"],
             "house_number": address["house_number"],
@@ -33,8 +37,8 @@ def user_payload(address: dict) -> dict:
             "country": address["country"],
             "postal_code": address["postcode"],
         },
-        "phone": f"06{random.randint(10_000_000, 99_999_999)}",
-        "dob": f"{random.randint(1970, 2000)}-0{random.randint(1, 9)}-1{random.randint(0, 9)}",
+        "phone": f"06{rng.randint(10_000_000, 99_999_999)}",
+        "dob": f"{rng.randint(1970, 2000)}-0{rng.randint(1, 9)}-1{rng.randint(0, 9)}",
         "email": unique_email(),
         "password": strong_password(),
     }

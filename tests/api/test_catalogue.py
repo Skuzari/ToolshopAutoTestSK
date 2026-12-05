@@ -1,5 +1,4 @@
 """Pagination, sorting, searching and filtering."""
-import random
 import uuid
 
 import pytest
@@ -80,24 +79,24 @@ def test_search_without_matches_is_empty(products_api, query):
     assert response.json()["data"] == []
 
 
-def test_filter_by_brand_returns_only_that_brand(products_api, all_products):
-    brand_id = random.choice(all_products)["brand"]["id"]
+def test_filter_by_brand_returns_only_that_brand(products_api, all_products, rng):
+    brand_id = rng.choice(all_products)["brand"]["id"]
 
     response = products_api.list(by_brand=brand_id)
 
     assert {p["brand"]["id"] for p in response.json()["data"]} == {brand_id}
 
 
-def test_filter_by_category_returns_only_that_category(products_api, all_products):
-    category_id = random.choice(all_products)["category"]["id"]
+def test_filter_by_category_returns_only_that_category(products_api, all_products, rng):
+    category_id = rng.choice(all_products)["category"]["id"]
 
     response = products_api.list(by_category=category_id)
 
     assert {p["category"]["id"] for p in response.json()["data"]} == {category_id}
 
 
-def test_filter_by_price_range_respects_the_bounds(products_api, all_products):
-    low, high = sorted(p["price"] for p in random.sample(all_products, 2))
+def test_filter_by_price_range_respects_the_bounds(products_api, all_products, rng):
+    low, high = sorted(p["price"] for p in rng.sample(all_products, 2))
 
     response = products_api.list(between=f"price,{low},{high}")
 

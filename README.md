@@ -24,6 +24,16 @@ pytest -n 0 -k invoice      # no parallelism, for debugging
 
 To target another environment, set `TOOLSHOP_WEB_URL` and `TOOLSHOP_API_URL` (locally as environment variables, in CI as repository variables).
 
+## Reproducing random data
+
+Products and addresses are picked at random from a per-run seed, shown at the top and bottom of the output and attached in Allure. A retry makes the same picks. To replay a run:
+
+```powershell
+pytest --seed=123456        # or set TOOLSHOP_SEED
+```
+
+A replay gives the same picks as long as the catalogue contents are unchanged.
+
 ## Layout
 
 | Path | Content |

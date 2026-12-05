@@ -1,6 +1,7 @@
-"""Shared configuration: run guards, health check, flaky reporting and API fixtures."""
+"""Shared configuration: run guards, random seed, health check, flaky reporting and API fixtures."""
 import os
 import random
+import secrets
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -28,9 +29,43 @@ def _is_worker(config) -> bool:
     return hasattr(config, "workerinput")
 
 
+# ---------------------------------------------------------------- random seed
+
+def pytest_addoption(parser):
+    parser.addoption("--seed", type=int, default=None, help="Replay the random test data of an earlier run.")
+
+
+def _resolve_seed(config) -> int:
+    """One seed per run: handed to xdist workers, taken from --seed / TOOLSHOP_SEED, or new."""
+    if _is_worker(config):
+        return config.workerinput["seed"]
+    requested = config.getoption("seed")
+    if requested is None:
+        requested = os.getenv("TOOLSHOP_SEED") or secrets.randbelow(1_000_000)
+    return int(requested)
+
+
+@pytest.hookimpl(optionalhook=True)
+def pytest_configure_node(node):
+    node.workerinput["seed"] = node.config.seed
+
+
+def pytest_report_header(config):
+    return f"random seed: {config.seed} (replay with --seed={config.seed})"
+
+
+@pytest.fixture
+def rng(request) -> random.Random:
+    """Seeded per test, so a rerun or a replay makes the same picks, whatever the worker or order."""
+    seed = request.config.seed
+    allure.attach(str(seed), "random seed", allure.attachment_type.TEXT)
+    return random.Random(f"{seed}:{request.node.nodeid}")
+
+
 # ---------------------------------------------------------------- run guards
 
 def pytest_configure(config):
+    config.seed = _resolve_seed(config)
     workers = config.getoption("numprocesses", default=None)
     if isinstance(workers, int) and workers > MAX_WORKERS:
         raise pytest.UsageError(f"At most {MAX_WORKERS} parallel workers are allowed, got {workers}.")
@@ -73,7 +108,8 @@ def pytest_runtest_logreport(report):
         FLAKY.add(report.nodeid)
 
 
-def pytest_terminal_summary(terminalreporter):
+def pytest_terminal_summary(terminalreporter, config):
+    terminalreporter.line(f"random seed: {config.seed} (replay with --seed={config.seed})")
     if not FLAKY:
         return
     terminalreporter.section("FLAKY: retried tests that must be debugged")
@@ -143,24 +179,24 @@ class User:
 
 
 @pytest.fixture
-def address(system_api) -> dict:
-    postcode, house_number = data_factory.postcode_input()
+def address(system_api, rng) -> dict:
+    postcode, house_number = data_factory.postcode_input(rng)
     response = system_api.lookup_postcode(data_factory.COUNTRY, postcode, house_number)
     return expect_status(response, 200).json()
 
 
 @pytest.fixture
-def new_user_payload(address) -> dict:
-    return data_factory.user_payload(address)
+def new_user_payload(address, rng) -> dict:
+    return data_factory.user_payload(address, rng)
 
 
 @pytest.fixture
-def user_factory(users_api, system_api):
+def user_factory(users_api, system_api, rng):
     def create() -> User:
-        postcode, house_number = data_factory.postcode_input()
+        postcode, house_number = data_factory.postcode_input(rng)
         lookup = system_api.lookup_postcode(data_factory.COUNTRY, postcode, house_number)
         address = expect_status(lookup, 200).json()
-        payload = data_factory.user_payload(address)
+        payload = data_factory.user_payload(address, rng)
         created = expect_status(users_api.register(payload), 201).json()
         login = expect_status(users_api.login(payload["email"], payload["password"]), 200).json()
         return User(created["id"], payload["email"], payload["password"], login["access_token"], address)
@@ -181,7 +217,8 @@ def all_products(http) -> list[dict]:
     products = list(first["data"])
     for page in range(2, first["last_page"] + 1):
         products += expect_status(api.list(page=page), 200).json()["data"]
-    return products
+    # Sorted by name, because IDs and listing order may differ between runs of the same seed.
+    return sorted(products, key=lambda p: p["name"])
 
 
 @pytest.fixture(scope="session")
@@ -193,24 +230,24 @@ def purchasable_products(all_products) -> list[dict]:
 
 
 @pytest.fixture
-def product(purchasable_products) -> dict:
-    return random.choice(purchasable_products)
+def product(purchasable_products, rng) -> dict:
+    return rng.choice(purchasable_products)
 
 
 @pytest.fixture
-def two_products(purchasable_products) -> list[dict]:
-    return random.sample(purchasable_products, 2)
+def two_products(purchasable_products, rng) -> list[dict]:
+    return rng.sample(purchasable_products, 2)
 
 
 @pytest.fixture
-def eco_product(purchasable_products) -> dict:
-    return random.choice([p for p in purchasable_products if is_eco(p)])
+def eco_product(purchasable_products, rng) -> dict:
+    return rng.choice([p for p in purchasable_products if is_eco(p)])
 
 
 @pytest.fixture
-def regular_products(purchasable_products) -> list[dict]:
+def regular_products(purchasable_products, rng) -> list[dict]:
     """Two products that never qualify for the eco discount."""
-    return random.sample([p for p in purchasable_products if not is_eco(p)], 2)
+    return rng.sample([p for p in purchasable_products if not is_eco(p)], 2)
 
 
 @pytest.fixture

@@ -1,5 +1,3 @@
-import random
-
 import pytest
 from playwright.sync_api import expect
 
@@ -27,8 +25,8 @@ def test_product_page_opens_from_the_list(home_page, product_page):
 
 
 @pytest.mark.progression
-def test_category_filter_shows_only_that_category(home_page, storefront_names, all_products):
-    category_id = random.choice(all_products)["category"]["id"]
+def test_category_filter_shows_only_that_category(home_page, storefront_names, all_products, rng):
+    category_id = rng.choice(all_products)["category"]["id"]
     expected = storefront_names(by_category=category_id)
     home_page.open()
 
