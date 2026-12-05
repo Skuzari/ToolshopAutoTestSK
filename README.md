@@ -70,6 +70,8 @@ A replay gives the same picks as long as the catalogue contents are unchanged.
 
 ## CI and report
 
+When a UI test fails, also on an attempt that passes on retry, its Playwright trace is kept in `test-results/` and uploaded by CI as the `playwright-traces` artifact. To open one: `playwright show-trace trace.zip`.
+
 CI does **not** test the public site. It is served through Cloudflare, which answers GitHub-hosted runners with 403, and the suite does not try to get past that check. Instead, each run starts Toolshop's published Docker images (sprint5, tag 2.5) inside the job with a freshly seeded database. Results can differ from the public site if it runs another version, and Cloudflare and hosting problems are not covered.
 
 | Event | Test set |
