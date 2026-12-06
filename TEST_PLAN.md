@@ -85,3 +85,15 @@ Python, Pytest, pytest-playwright, pytest-xdist, httpx, Allure, GitHub Actions, 
 - The report is generated and published even when tests fail (CI steps run with `always()`); a test failure must not prevent reporting.
 - Publishing is serialized, so concurrent runs do not overwrite history.
 - The whole pipeline must complete within 5 minutes.
+
+## 6. What changed
+
+| # | What changed | Why |
+|---|--------------|-----|
+| 1 | **Browser isolation:** from a shared page and context with state reset, to a shared browser with a new context per test. | Real isolation between tests. |
+| 2 | **CI target:** from the public site to a private Docker copy of Toolshop. | GitHub-hosted runners got 403, likely from Cloudflare bot protection. I chose not to bypass it. Trade-off: the public deployment isn't tested in CI. |
+| 3 | **UI checkout:** from placing real orders to intercepting the order request. The tests assert what the application tried to order, and the logged-in test also checks that nothing was saved. | UI tests don't buy anything. |
+| 4 | **API invoice and authorization tests** still create real orders. | Accepted only because this is a practice application. A real store needs a staging environment and a production guard. |
+| 5 | **UI test selection:** added successful registration and removed the standalone add-to-cart test. | The purchase flow already covers adding to the cart, and the limit is 10 UI tests. |
+| 6 | **Random data:** made repeatable with a per-run seed. | A retry can't hide a data-dependent bug by picking different data. |
+| 7 | **Category filter test:** picks only storefront-visible products and fails on an empty expectation. | It can't pass by comparing two empty lists. |
