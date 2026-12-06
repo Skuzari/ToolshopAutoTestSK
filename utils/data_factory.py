@@ -8,6 +8,8 @@ import secrets
 import string
 import uuid
 
+from utils.masking import Secret
+
 COUNTRY = "NL"
 
 
@@ -15,8 +17,8 @@ def unique_email() -> str:
     return f"qa.{uuid.uuid4().hex}@example.com"
 
 
-def strong_password() -> str:
-    return f"Aa1!{secrets.token_urlsafe(18)}"
+def strong_password() -> Secret:
+    return Secret(f"Aa1!{secrets.token_urlsafe(18)}")
 
 
 def postcode_input(rng: random.Random) -> tuple[str, str]:

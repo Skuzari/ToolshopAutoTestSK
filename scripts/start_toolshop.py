@@ -62,7 +62,11 @@ def wait_for(description: str, attempt, deadline: float) -> None:
 
 
 def main() -> int:
-    env = {**os.environ, **throwaway_credentials()}
+    credentials = throwaway_credentials()
+    if os.getenv("GITHUB_ACTIONS"):
+        for value in credentials.values():
+            print(f"::add-mask::{value}", flush=True)  # hidden in the public job log
+    env = {**os.environ, **credentials}
     started = time.monotonic()
     compose(env, "down", "--volumes", check=True)
     compose(env, "up", "--detach", "--quiet-pull", check=True)

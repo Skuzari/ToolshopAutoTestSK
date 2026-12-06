@@ -68,6 +68,16 @@ A replay gives the same picks as long as the catalogue contents are unchanged.
 - A failed test is retried once and listed as **FLAKY**.
 - Confirmed application bugs are marked `xfail` (strict) with a description.
 
+## Credentials in reports
+
+Test passwords and tokens are generated during the run, and the report is public, so they are masked:
+
+- they are wrapped in `Secret`, whose printed form is `***`;
+- tracebacks and captured output are masked before they are printed;
+- Allure result files and Playwright traces are masked at the end of the run, and again by CI before any upload.
+
+Screenshots are not edited; the browser already shows password fields as dots. Masking matches the formats this suite generates (its passwords, JSON Web Tokens, bearer headers). A new kind of secret needs a new pattern in `utils/masking.py`.
+
 ## CI and report
 
 When a UI test fails, also on an attempt that passes on retry, its Playwright trace is kept in `test-results/` and uploaded by CI as the `playwright-traces` artifact. To open one: `playwright show-trace trace.zip`.

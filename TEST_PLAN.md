@@ -69,6 +69,7 @@ Python, Pytest, pytest-playwright, pytest-xdist, httpx, Allure, GitHub Actions, 
 - For a real store (not implemented here): two environments, with order-creating tests run against a staging copy of the store, and a guard so they cannot hit production by accident.
 - No hardcoded IDs, prices or product names; data is read at runtime.
 - No secrets in the repository; credentials are generated during the run.
+- Generated passwords and tokens are masked in console output, Allure results and Playwright traces, because the report is public.
 
 ### 5.4 Reliability
 

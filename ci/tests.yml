@@ -77,9 +77,16 @@ jobs:
         if: failure()
         run: docker compose -f ci/toolshop/docker-compose.yml logs --tail 100
 
+      # The tests mask their own output. This repeats it in case the run was cut short,
+      # and nothing is uploaded unless it succeeds.
+      - name: Mask credentials in results
+        id: mask
+        if: always()
+        run: python scripts/mask_outputs.py allure-results test-results
+
       # Not only after a failed job: a test that passes on retry leaves a trace of its failed attempt.
       - name: Upload Playwright traces
-        if: always()
+        if: always() && steps.mask.outcome == 'success'
         uses: actions/upload-artifact@v7
         with:
           name: playwright-traces
@@ -88,7 +95,7 @@ jobs:
           retention-days: 7
 
       - name: Upload Allure results
-        if: always()
+        if: always() && steps.mask.outcome == 'success'
         uses: actions/upload-artifact@v7
         with:
           name: allure-results

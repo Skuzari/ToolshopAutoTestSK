@@ -17,6 +17,7 @@ from api.users_client import UsersClient
 from config.settings import Settings, load_settings
 from utils import data_factory
 from utils.catalog import is_eco, is_purchasable
+from utils.masking import Secret, mask, mask_directory
 from utils.setup import SetupError, expect_status
 
 MAX_WORKERS = 4
@@ -94,6 +95,18 @@ def pytest_sessionstart(session):
             pytest.exit(f"Health check failed: the Toolshop {name} is unavailable at {url} ({error})", returncode=3)
 
 
+# --------------------------------------------------------- credential masking
+
+def pytest_unconfigure(config):
+    """After every worker has finished writing: mask the report files and traces."""
+    if _is_worker(config):
+        return
+    for option in ("allure_report_dir", "output"):
+        directory = config.getoption(option, default=None)
+        if directory:
+            mask_directory(directory)
+
+
 # ------------------------------------------------------------ flaky reporting
 
 @pytest.hookimpl(hookwrapper=True)
@@ -101,6 +114,16 @@ def pytest_runtest_makereport(item, call):
     outcome = yield
     report = outcome.get_result()
     setattr(item, f"report_{report.when}", report)
+    _mask_report(report)
+
+
+def _mask_report(report):
+    """What is printed to the (public) CI log. Playwright call logs repeat typed values."""
+    if report.failed:
+        text = report.longreprtext
+        if mask(text) != text:
+            report.longrepr = mask(text)
+    report.sections = [(name, mask(content)) for name, content in report.sections]
 
 
 def pytest_runtest_logreport(report):
@@ -199,7 +222,8 @@ def user_factory(users_api, system_api, rng):
         payload = data_factory.user_payload(address, rng)
         created = expect_status(users_api.register(payload), 201).json()
         login = expect_status(users_api.login(payload["email"], payload["password"]), 200).json()
-        return User(created["id"], payload["email"], payload["password"], login["access_token"], address)
+        token = Secret(login["access_token"])
+        return User(created["id"], payload["email"], payload["password"], token, address)
 
     return create
 
